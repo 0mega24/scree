@@ -45,7 +45,7 @@ else
 build: build/$(NOUN)
 endif
 
-build/release: ## Release APK, not signed
+build/release: ## Release APK, signed if ~/.config/scree/signing.properties exists
 	$(GRADLE) assembleRelease
 
 run: build ## Install the debug APK on the phone over adb and start it

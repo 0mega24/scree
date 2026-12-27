@@ -30,7 +30,7 @@ A home screen for Android that is a list on black. No cards, no colors of its ow
 
 ## Install
 
-There is no signed release yet. Build it with [Nix](https://nixos.org/download/) and a phone with USB debugging:
+There is no download yet. Build it with [Nix](https://nixos.org/download/) and a phone with USB debugging:
 
 ```sh
 git clone https://github.com/0mega24/scree

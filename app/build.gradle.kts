@@ -1,8 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// The key stays out of the repo. Without this file the release build is not signed.
+val signing = File(System.getProperty("user.home"), ".config/scree/signing.properties").takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 android {
     namespace = "dev.omega24.scree"
@@ -16,6 +22,17 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (signing != null) {
+            create("release") {
+                storeFile = File(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("password")
+                keyAlias = "scree"
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Installs beside a release build.
@@ -23,6 +40,7 @@ android {
             versionNameSuffix = "-dev"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
