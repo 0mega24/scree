@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -39,14 +40,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -74,14 +80,23 @@ import dev.omega24.scree.Apps
 val White = Color.White
 val Grey = Color(0xFFA8A8A8)
 val Line = Color(0xFF4A4A4A)
+val Faint = Color(0xFF262626)
 val Pressed = Color(0xFF1C1C1C)
 
 /** Left edge of icons and text. */
-val Side = 28.dp
+val Side = 36.dp
 
 /** Width of the right strip. App rows end where it starts. */
 val StripWidth = 112.dp
-val RowHeight = 56.dp
+
+/** Space beside the ground of a pressed row. */
+val Inset = 20.dp
+val RowHeight = 60.dp
+val IconSize = 42.dp
+
+/** Between an icon and its name. */
+val IconGap = 26.dp
+private val Corner = RoundedCornerShape(14.dp)
 
 // Phones without this family use their default font.
 private val Sans = FontFamily(
@@ -116,7 +131,7 @@ fun Modifier.press(onHold: ((Float) -> Unit)? = null, onTap: () -> Unit): Modifi
     val pressed by touches.collectIsPressedAsState()
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     onGloballyPositioned { place[0] = it }
-        .background(if (pressed) Pressed else Color.Transparent)
+        .background(if (pressed) Pressed else Color.Transparent, Corner)
         .combinedClickable(
             interactionSource = touches,
             indication = null,
@@ -170,6 +185,21 @@ fun Mark(glyph: Glyph, size: Dp = 18.dp, color: Color = Grey) = Canvas(Modifier.
     }
 }
 
+/** Lets rows fade out at the top and bottom instead of being cut. */
+fun Modifier.fadeEnds(): Modifier = graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen).drawWithContent {
+    drawContent()
+    val end = 20.dp.toPx() / size.height
+    drawRect(
+        Brush.verticalGradient(
+            0f to Color.Transparent,
+            end to Color.Black,
+            1f - end to Color.Black,
+            1f to Color.Transparent
+        ),
+        blendMode = BlendMode.DstIn
+    )
+}
+
 /** A mark you can tap, with a full size target. */
 @Composable
 fun MarkButton(glyph: Glyph, label: String, onTap: () -> Unit) = Box(
@@ -186,8 +216,9 @@ fun TextRow(
     end: @Composable RowScope.() -> Unit = {},
     onTap: () -> Unit
 ) = Row(
-    Modifier.fillMaxWidth().heightIn(min = RowHeight).press(onTap = onTap).padding(horizontal = Side),
-    Arrangement.spacedBy(24.dp),
+    Modifier.fillMaxWidth().heightIn(min = RowHeight).padding(horizontal = Inset)
+        .press(onTap = onTap).padding(horizontal = Side - Inset),
+    Arrangement.spacedBy(IconGap),
     Alignment.CenterVertically
 ) {
     start()
@@ -198,7 +229,7 @@ fun TextRow(
 
 @Composable
 fun TitleBar(title: String, onDone: () -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(start = Side, end = 12.dp),
+    Modifier.fillMaxWidth().padding(start = Side, end = Inset),
     verticalAlignment = Alignment.CenterVertically
 ) {
     Label(title, Modifier.weight(1f).semantics { heading() }, Grey)
@@ -221,7 +252,7 @@ class Action(val name: String, val run: () -> Unit)
 
 /** A thin box of [actions] with its top near [y]. A tap beside it closes it. */
 @Composable
-fun Menu(actions: List<Action>, y: Float, onClose: () -> Unit) = Box(
+fun Menu(actions: List<Action>, y: Float, title: String? = null, onClose: () -> Unit) = Box(
     Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f))
         .clickable(null, null, onClickLabel = "Close menu", onClick = onClose)
         .safeDrawingPadding()
@@ -232,13 +263,16 @@ fun Menu(actions: List<Action>, y: Float, onClose: () -> Unit) = Box(
             }
         }
 ) {
-    LazyColumn(Modifier.width(240.dp).background(Color.Black).border(1.dp, Line).padding(vertical = 6.dp)) {
+    LazyColumn(Modifier.width(240.dp).background(Color.Black, Corner).border(1.dp, Line, Corner).padding(6.dp)) {
+        if (title != null) {
+            item { Label(title, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 6.dp), Grey, 0.85f) }
+        }
         items(actions.size) { i ->
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).press {
                     onClose()
                     actions[i].run()
-                }.padding(horizontal = 20.dp),
+                }.padding(horizontal = 16.dp),
                 Alignment.CenterStart
             ) { Label(actions[i].name) }
         }

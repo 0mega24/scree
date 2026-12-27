@@ -25,6 +25,14 @@ class FindTest {
     }
 
     @Test
+    fun `the letters come to a finger outside them and stay for one inside`() {
+        // finger y to band start: a band of 300 that rests at 700 on a strip of 1000
+        val cases = mapOf(100f to 100f, 650f to 650f, 700f to 700f, 850f to 700f, 1200f to 700f, -20f to 0f)
+        for ((y, top) in cases) assertEquals("$y", top, follow(700f, y, 300f, 700f), 0.001f)
+        assertEquals(200f, follow(100f, 500f, 300f, 700f), 0.001f) // dragged down past the end of the band
+    }
+
+    @Test
     fun `letters lean most at the finger and not at all out of reach`() {
         assertEquals(1f, lean(0f, 100f), 0.001f)
         assertEquals(0.5f, lean(-50f, 100f), 0.001f)

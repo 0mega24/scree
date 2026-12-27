@@ -143,7 +143,6 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
                 Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = RowHeight), Alignment.BottomEnd) {
                     Strip(
                         letters,
-                        showLetters = screen == Screen.Apps,
                         onLetter = { next ->
                             letter = next
                             if (next != null) {
@@ -153,16 +152,14 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
                             }
                         },
                         onDoubleTap = {
-                            if (LockService.running !=
-                                null
-                            ) {
+                            if (LockService.running != null) {
                                 LockService.lock()
                             } else {
                                 context.startActivity(LockService.settings)
                             }
                         },
                         onHold = { over = Over.HomeMenu(it) },
-                        Modifier.width(StripWidth).fillMaxHeight(0.76f)
+                        Modifier.width(StripWidth).fillMaxHeight()
                     )
                 }
             }
@@ -171,7 +168,8 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
 
                 is Over.AppMenu -> Menu(
                     appActions(home, top.app, { over = it }) { show(Screen.Edit) },
-                    top.y
+                    top.y,
+                    top.app.label
                 ) { over = null }
 
                 is Over.HomeMenu -> Menu(
@@ -220,7 +218,7 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
                             item { TextRow("Rename group") { over = Over.NameGroup(group) } }
                             items(home.visible.size, { home.visible[it].key }) { i ->
                                 val app = home.visible[i]
-                                CheckRow(app.label, app.key in group.apps, { AppIcon(home.apps, app, 38.dp) }) {
+                                CheckRow(app.label, app.key in group.apps, { AppIcon(home.apps, app, IconSize) }) {
                                     home.change { replace(group.toggle(app.key)) }
                                 }
                             }
@@ -237,7 +235,7 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
                     items(home.visible.size, { home.visible[it].key }) { i ->
                         val app = home.visible[i]
                         val pin = Item.Pin(app.key)
-                        CheckRow(app.label, pin in home.layout.items, { AppIcon(home.apps, app, 38.dp) }) {
+                        CheckRow(app.label, pin in home.layout.items, { AppIcon(home.apps, app, IconSize) }) {
                             home.change { toggle(pin) }
                         }
                     }

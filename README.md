@@ -7,9 +7,9 @@ A home screen for Android that is a list on black. No cards, no colors of its ow
 | ![Clock with a battery ring over a list of apps](assets/home.png) | ![Four apps listed under the group Tools](assets/group.png) | ![Letters lean away from the finger, the apps under M stay bright](assets/strip.png) | ![Rows with drag handles and remove buttons](assets/edit.png) |
 
 - **One rule for touch.** An app row is as wide as the list, however short its name is. The strip to the right of it is
-  always free: double tap it to lock the phone, hold it for the home menu, drag it to run through the letters.
-- **The letters follow your thumb.** They lean away from it, a large one shows where you are, and the apps of all other
-  letters go dim. It starts on the home screen and goes on in the app list.
+  always free: double tap it to lock the phone, hold it above the letters for the home menu, drag it to run through them.
+- **The letters follow your thumb.** They rest low where it reaches them, come up to it, and lean away from it. A large one
+  shows where you are, and the apps of all other letters go dim. It starts on the home screen and goes on in the app list.
 - **Groups open in place**, as rows under their name.
 - **Edit home is the home screen** with handles. Drag, remove, resize, and add apps, groups and widgets anywhere in the
   list.
@@ -25,7 +25,7 @@ A home screen for Android that is a list on black. No cards, no colors of its ow
 | Where | Tap | Double tap | Hold | Drag |
 |---|---|---|---|---|
 | App row | Opens the app | | App menu | Scrolls |
-| Right strip | | Locks the phone | Home menu | Runs through the letters |
+| Right strip | Goes to the letter | Locks the phone | Home menu, above the letters | Runs through the letters |
 | Home | | | | Up for all apps, down for notifications |
 
 ## Install

@@ -74,7 +74,7 @@ fun AppsScreen(
         if (query.isBlank()) emptyList() else find(home.visible, query) { it.folded }
     }
     if (query.isBlank()) {
-        LazyColumn(Modifier.weight(1f).nestedScroll(pull), list) {
+        LazyColumn(Modifier.weight(1f).nestedScroll(pull).fadeEnds(), list) {
             items(entries, { if (it is Entry.Row) it.app.key else it.letter.toString() }, { it::class }) { entry ->
                 Box(
                     Modifier.graphicsLayer {
@@ -96,18 +96,18 @@ fun AppsScreen(
             }
         }
     } else {
-        LazyColumn(Modifier.weight(1f).nestedScroll(pull)) {
+        LazyColumn(Modifier.weight(1f).nestedScroll(pull).fadeEnds()) {
             items(found, { it.key }) { app -> AppRow(home, app, { onOpen(app) }) { onHold(app, it) } }
             item {
                 TextRow("Search the web", start = {
-                    Box(Modifier.size(38.dp), Alignment.Center) { Mark(Glyph.Search) }
+                    Box(Modifier.size(IconSize), Alignment.Center) { Mark(Glyph.Search) }
                 }, onTap = onWeb)
             }
         }
     }
     Row(
-        Modifier.fillMaxWidth().height(RowHeight).padding(start = 38.dp, end = 12.dp),
-        Arrangement.spacedBy(34.dp),
+        Modifier.fillMaxWidth().height(RowHeight).padding(start = Side + 12.dp, end = 12.dp),
+        Arrangement.spacedBy(IconGap + 12.dp),
         Alignment.CenterVertically
     ) {
         val focus = remember { FocusRequester() }

@@ -42,6 +42,13 @@ fun searchUrl(template: String, query: String): String {
 fun slotAt(y: Float, height: Float, count: Int): Int =
     if (height <= 0f) 0 else (y / height * count).toInt().coerceIn(0, count - 1)
 
+/**
+ * Where a [band] of letters starts so that it is under the finger at [y]. It moves from [top] only as far as it must,
+ * and stays between 0 and [lowest].
+ */
+fun follow(top: Float, y: Float, band: Float, lowest: Float): Float =
+    top.coerceIn(y - band, y).coerceIn(0f, lowest.coerceAtLeast(0f))
+
 /** How far a letter leans away from the edge: 1 at the finger, 0 from [reach] on, smooth between. */
 fun lean(distance: Float, reach: Float): Float =
     if (abs(distance) >= reach) 0f else (cos(distance / reach * PI.toFloat()) + 1f) / 2f
