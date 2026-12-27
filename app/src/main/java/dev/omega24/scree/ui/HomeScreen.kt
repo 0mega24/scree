@@ -8,11 +8,13 @@ import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -73,7 +77,10 @@ fun HomeScreen(
     onDown: () -> Unit
 ) = Column(Modifier.fillMaxSize().safeDrawingPadding()) {
     var openGroup by remember { mutableStateOf<String?>(null) }
-    LazyColumn(Modifier.weight(1f).nestedScroll(rememberPull(onUp, onDown))) {
+    LazyColumn(
+        Modifier.weight(1f).nestedScroll(rememberPull(onUp, onDown)).fadeEnds(),
+        contentPadding = PaddingValues(vertical = 20.dp)
+    ) {
         itemsIndexed(home.layout.items, { _, item -> item.id }) { _, item ->
             when (item) {
                 Item.Clock -> Clock()
@@ -100,8 +107,11 @@ fun HomeScreen(
         }
     }
     Row(
-        Modifier.fillMaxWidth().height(RowHeight).press(onHoldFree, onUp).padding(start = 38.dp),
-        Arrangement.spacedBy(34.dp),
+        Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = Inset).press(onHoldFree, onUp).padding(
+            start =
+                Side - Inset + 12.dp
+        ),
+        Arrangement.spacedBy(IconGap + 12.dp),
         Alignment.CenterVertically
     ) {
         Mark(Glyph.Search)
@@ -113,13 +123,16 @@ fun HomeScreen(
 @Composable
 fun AppRow(home: Home, app: App, onOpen: () -> Unit, inGroup: Boolean = false, onHold: (Float) -> Unit) = Row(
     Modifier.fillMaxWidth().padding(end = StripWidth).heightIn(min = if (inGroup) 48.dp else RowHeight)
-        .press(onHold, onOpen).padding(start = if (inGroup) 90.dp else Side),
-    Arrangement.spacedBy(if (inGroup) 18.dp else 24.dp),
+        .padding(start = Inset).press(onHold, onOpen)
+        .padding(start = if (inGroup) Side + IconSize + IconGap - Inset else Side - Inset),
+    Arrangement.spacedBy(if (inGroup) 16.dp else IconGap),
     Alignment.CenterVertically
 ) {
-    AppIcon(home.apps, app, if (inGroup) 28.dp else 38.dp)
-    Label(app.label, Modifier.weight(1f, fill = false))
-    Count(if (home.layout.counts) countOf(app) else 0)
+    AppIcon(home.apps, app, if (inGroup) 30.dp else IconSize)
+    Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Label(app.label, Modifier.weight(1f, fill = false))
+        Count(if (home.layout.counts) countOf(app) else 0)
+    }
 }
 
 private fun countOf(app: App) = Notifications.counts[app.component.packageName to app.user] ?: 0
@@ -138,22 +151,28 @@ private fun GroupRow(
     onHold: (Float) -> Unit,
     onTap: () -> Unit
 ) = Row(
-    Modifier.fillMaxWidth().padding(end = StripWidth).heightIn(min = RowHeight).press(onHold, onTap)
-        .padding(start = Side),
-    Arrangement.spacedBy(24.dp),
+    Modifier.fillMaxWidth().padding(end = StripWidth).heightIn(min = RowHeight).padding(start = Inset)
+        .press(onHold, onTap).padding(start = Side - Inset),
+    Arrangement.spacedBy(IconGap),
     Alignment.CenterVertically
 ) {
     GroupIcon(home, apps)
-    Label(group.name, Modifier.weight(1f, fill = false))
-    if (!open && home.layout.counts) Count(apps.sumOf(::countOf))
-    Mark(if (open) Glyph.Opened else Glyph.Open, 16.dp)
+    Row(Modifier.weight(1f), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Label(group.name, Modifier.weight(1f, fill = false))
+        if (!open && home.layout.counts) Count(apps.sumOf(::countOf))
+        Mark(if (open) Glyph.Opened else Glyph.Open, 14.dp)
+    }
 }
 
 /** The first four apps of a group, in the space of one icon. */
 @Composable
-private fun GroupIcon(home: Home, apps: List<App>) = Column(Modifier.size(38.dp), Arrangement.spacedBy(2.dp)) {
+private fun GroupIcon(home: Home, apps: List<App>) = Column(
+    Modifier.size(IconSize).background(Pressed, CircleShape),
+    Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    Alignment.CenterHorizontally
+) {
     apps.take(4).chunked(2).forEach { pair ->
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { pair.forEach { AppIcon(home.apps, it, 18.dp) } }
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { pair.forEach { AppIcon(home.apps, it, 13.dp) } }
     }
 }
 
@@ -209,10 +228,10 @@ private fun Clock() {
     }
     val time = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
     val date = remember { DateFormat.getBestDateTimePattern(context.resources.configuration.locales[0], "EEEEMMMd") }
-    Box(Modifier.fillMaxWidth().height(164.dp), Alignment.Center) {
-        Canvas(Modifier.size(150.dp)) {
-            val stroke = Stroke(2.5.dp.toPx())
-            drawArc(Line, 0f, 360f, false, Offset.Zero, Size(size.width, size.height), style = stroke)
+    Box(Modifier.fillMaxWidth().height(208.dp).padding(bottom = 28.dp), Alignment.Center) {
+        Canvas(Modifier.size(176.dp)) {
+            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
+            drawArc(Faint, 0f, 360f, false, Offset.Zero, Size(size.width, size.height), style = stroke)
             drawArc(White, -90f, 3.6f * battery, false, Offset.Zero, Size(size.width, size.height), style = stroke)
         }
         Column(
@@ -221,7 +240,7 @@ private fun Clock() {
             }.padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Label(now.format(DateTimeFormatter.ofPattern(time)), scale = 2.4f, light = true)
+            Label(now.format(DateTimeFormatter.ofPattern(time)), scale = 2.7f)
             Label(now.format(DateTimeFormatter.ofPattern(date)), scale = 0.8f)
             Label("$battery%", color = Grey, scale = 0.8f)
         }
@@ -257,7 +276,7 @@ fun EditScreen(
             EditRow(home, list, item, onOpenGroup)
         }
     }
-    Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 12.dp), Arrangement.SpaceBetween) {
+    Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = Inset), Arrangement.SpaceBetween) {
         listOf("+ App" to onAddApp, "+ Group" to onAddGroup, "+ Widget" to onAddWidget).forEach { (name, add) ->
             Box(Modifier.heightIn(min = 48.dp).press(onTap = add).padding(horizontal = 16.dp), Alignment.Center) {
                 Label(name)
@@ -308,7 +327,7 @@ private fun EditRow(home: Home, list: LazyListState, item: Item, onOpenGroup: (I
     }
     Row(
         Modifier.zIndex(if (dragged) 1f else 0f).graphicsLayer { translationY = offset }.fillMaxWidth()
-            .heightIn(min = RowHeight).padding(start = 12.dp, end = 12.dp),
+            .heightIn(min = RowHeight).padding(horizontal = Inset),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -344,7 +363,7 @@ private fun EditRow(home: Home, list: LazyListState, item: Item, onOpenGroup: (I
             Arrangement.spacedBy(20.dp),
             Alignment.CenterVertically
         ) {
-            if (app != null) AppIcon(home.apps, app, 38.dp)
+            if (app != null) AppIcon(home.apps, app, IconSize)
             if (item is Item.Group) GroupIcon(home, item.apps.mapNotNull(home.byKey::get))
             Label(name, Modifier.weight(1f, fill = false))
             if (item is Item.Group) Label("Edit", color = Grey, scale = 0.85f)
