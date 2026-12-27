@@ -7,10 +7,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -24,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import dev.omega24.scree.App
@@ -139,6 +144,11 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
                 Screen.Settings -> SettingsScreen(home) { show(Screen.Home) }
             }
             if (screen == Screen.Home || (screen == Screen.Apps && query.isEmpty())) {
+                val density = LocalDensity.current
+                // Without the keyboard, which a touch on the strip closes.
+                val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                val listHeight = constraints.maxHeight - bars.getTop(density) - bars.getBottom(density) -
+                    with(density) { RowHeight.roundToPx() }
                 // One strip over both screens, so a drag that starts on home goes on in the app list.
                 Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = RowHeight), Alignment.BottomEnd) {
                     Strip(
@@ -148,7 +158,13 @@ fun Root(home: Home, homePressed: Flow<Unit>, onAddWidget: (AppWidgetProviderInf
                             if (next != null) {
                                 if (screen != Screen.Apps) show(Screen.Apps)
                                 focus.clearFocus()
-                                list.requestScrollToItem(entries.indexOfFirst { it.letter == next }.coerceAtLeast(0))
+                                val rows = entries.count { it.letter == next } - 1
+                                val free = listHeight - with(density) { (HeaderHeight + RowHeight * rows).roundToPx() }
+                                // A negative offset leaves space above. A section taller than the screen starts at its top.
+                                list.requestScrollToItem(
+                                    entries.indexOfFirst { it.letter == next }.coerceAtLeast(0),
+                                    -(free / 2).coerceAtLeast(0)
+                                )
                             }
                         },
                         onDoubleTap = {

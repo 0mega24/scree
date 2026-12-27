@@ -37,6 +37,9 @@ import dev.omega24.scree.App
 import dev.omega24.scree.Home
 import dev.omega24.scree.find
 
+/** About the height of a letter over its apps: the text sets the real one. */
+val HeaderHeight = 32.dp
+
 /** A row of the A to Z list. */
 sealed interface Entry {
     val letter: Char
