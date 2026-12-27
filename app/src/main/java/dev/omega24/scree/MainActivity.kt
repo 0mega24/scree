@@ -6,6 +6,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -34,6 +35,8 @@ class MainActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         window.isNavigationBarContrastEnforced = false
+        // Compose 1.7 crashes when a list goes away during a long screenshot.
+        window.decorView.scrollCaptureHint = View.SCROLL_CAPTURE_HINT_EXCLUDE_DESCENDANTS
         savedInstanceState?.let { pending = it.getInt(PENDING, pending) }
         setContent {
             // The stretch effect would take the drags that open search and the shade.
