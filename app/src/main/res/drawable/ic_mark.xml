@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Three stones, each further down the slope. -->
+    <path android:fillColor="#FFFFFF" android:pathData="M36,40a5,5 0,1 0,0.01 0zM46,42h26v6h-26z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M42,53a5,5 0,1 0,0.01 0zM52,55h20v6h-20z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M48,66a5,5 0,1 0,0.01 0zM58,68h14v6h-14z" />
+</vector>

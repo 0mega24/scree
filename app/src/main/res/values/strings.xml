@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scree</string>
+    <string name="notifications_label">Scree notification counts</string>
+    <string name="lock_label">Scree lock</string>
+    <string name="lock_description">Lets a double tap on the right edge of the home screen lock the phone. Scree does not read the screen.</string>
+</resources>
