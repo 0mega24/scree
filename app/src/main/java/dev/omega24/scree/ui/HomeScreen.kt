@@ -4,16 +4,19 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Paint
 import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,11 +43,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -52,9 +59,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -207,6 +216,7 @@ private fun Clock() {
     val context = LocalContext.current
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     var battery by remember { mutableIntStateOf(0) }
+    var charging by remember { mutableStateOf(false) }
     DisposableEffect(context) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
@@ -214,6 +224,8 @@ private fun Clock() {
                 if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
                     val full = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
                     battery = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / full
+                    charging = intent.getIntExtra(BatteryManager.EXTRA_STATUS, 0) ==
+                        BatteryManager.BATTERY_STATUS_CHARGING
                 }
             }
         }
@@ -226,26 +238,76 @@ private fun Clock() {
         context.registerReceiver(receiver, IntentFilter().apply { events.forEach(::addAction) })
         onDispose { context.unregisterReceiver(receiver) }
     }
-    val time = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
-    val date = remember { DateFormat.getBestDateTimePattern(context.resources.configuration.locales[0], "EEEEMMMd") }
-    Box(Modifier.fillMaxWidth().height(208.dp).padding(bottom = 28.dp), Alignment.Center) {
-        Canvas(Modifier.size(176.dp)) {
-            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
-            drawArc(Faint, 0f, 360f, false, Offset.Zero, Size(size.width, size.height), style = stroke)
-            drawArc(White, -90f, 3.6f * battery, false, Offset.Zero, Size(size.width, size.height), style = stroke)
+    val timeFormat = if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm"
+    val dateFormat = remember {
+        DateFormat.getBestDateTimePattern(context.resources.configuration.locales[0], "EEEEMMMd")
+    }
+    val time = now.format(DateTimeFormatter.ofPattern(timeFormat))
+    val date = now.format(DateTimeFormatter.ofPattern(dateFormat))
+    val text = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER } }
+
+    fun open(action: String) = runCatching { context.startActivity(Intent(action)) }
+
+    Box(Modifier.fillMaxWidth().height(190.dp), Alignment.Center) {
+        Canvas(Modifier.size(174.dp)) {
+            // The battery level grows from the top down both sides, and brightens on its way.
+            rotate(-90f) {
+                val width = 3.8.dp.toPx()
+                drawArc(
+                    Brush.sweepGradient(0f to Color.Black, 0.28f to White, 0.72f to White, 1f to Color.Black),
+                    -1.8f * battery,
+                    3.6f * battery,
+                    false,
+                    Offset(width / 2, width / 2),
+                    Size(size.width - width, size.height - width),
+                    style = Stroke(width)
+                )
+            }
+            text.color = android.graphics.Color.WHITE
+            text.setShadowLayer(1.5.dp.toPx(), 0f, 0f, android.graphics.Color.WHITE)
+            val canvas = drawContext.canvas.nativeCanvas
+
+            fun write(line: String, height: Dp, baseline: Dp) {
+                text.textSize = height.toPx()
+                canvas.drawText(line, center.x, center.y + baseline.toPx(), text)
+            }
+            write(time, 42.2.dp, 0.dp)
+            write(date, 15.8.dp, 18.3.dp)
+            write("$battery%", 20.2.dp, 58.5.dp)
+            if (charging) {
+                val bolt = android.graphics.Path()
+                Bolt.forEachIndexed { i, (x, y) ->
+                    val to = Offset(center.x + x.dp.toPx(), center.y + y.dp.toPx())
+                    if (i == 0) bolt.moveTo(to.x, to.y) else bolt.lineTo(to.x, to.y)
+                }
+                bolt.close()
+                canvas.drawPath(bolt, text)
+            }
         }
-        Column(
-            Modifier.press {
-                runCatching { context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
-            }.padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Label(now.format(DateTimeFormatter.ofPattern(time)), scale = 2.7f)
-            Label(now.format(DateTimeFormatter.ofPattern(date)), scale = 0.8f)
-            Label("$battery%", color = Grey, scale = 0.8f)
+        Column(Modifier.size(174.dp).clip(CircleShape)) {
+            val state = if (charging) "Battery $battery%, charging" else "Battery $battery%"
+            ClockHalf("$time, $date", 1.1f) { open(AlarmClock.ACTION_SHOW_ALARMS) }
+            ClockHalf(state, 0.9f) { open(Intent.ACTION_POWER_USAGE_SUMMARY) }
         }
     }
 }
+
+/** Corners of the charging mark, in dp from the center of the clock. */
+private val Bolt = listOf(
+    -1.9f to -65f,
+    6.3f to -65f,
+    2.7f to -56.4f,
+    6.7f to -56.4f,
+    -6.3f to -42.1f,
+    -1.9f to -53.7f,
+    -6.3f to -53.7f
+)
+
+@Composable
+private fun ColumnScope.ClockHalf(label: String, weight: Float, onTap: () -> Unit) = Box(
+    Modifier.fillMaxWidth().weight(weight).clickable(null, null, role = Role.Button, onClick = onTap)
+        .semantics { contentDescription = label }
+)
 
 @Composable
 private fun WidgetBox(home: Home, item: Item.Widget) =
